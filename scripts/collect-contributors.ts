@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { Octokit } from 'octokit'
 import { paginateRest } from '@octokit/plugin-paginate-rest'
 import { retry } from '@octokit/plugin-retry'
+import { listRepositoryComments } from './utils/comments.ts'
 import { countryFromLocation, loadCountryIndex, type CountryIndex } from './utils/countries.ts'
 import { cloneRepository, countTranslations, readTranslationEvents, type TranslationAction, type TranslationCounts } from './utils/translations.ts'
 
@@ -374,14 +375,8 @@ const collectIssues = async (owner: string, repo: string, mergedPulls: Map<numbe
 
 const collectComments = async (owner: string, repo: string) => {
   const core = isCoreRepo(owner, repo)
-  for await (const response of octokit.paginate.iterator(octokit.rest.issues.listCommentsForRepo, {
-    owner,
-    repo,
-    per_page: 100,
-  })) {
-    for (const comment of response.data) {
-      addCommentStats(comment, core)
-    }
+  for await (const comment of listRepositoryComments(octokit, owner, repo)) {
+    addCommentStats(comment, core)
   }
 }
 
